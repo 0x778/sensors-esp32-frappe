@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "field:device_id",
+ "creation": "2026-12-15 18:25:56.109000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_ogkd",
+  "column_break_abjf",
+  "device_id",
+  "ip",
+  "column_break_nqdc",
+  "enable_buzzer",
+  "enable_ir",
+  "check_connection",
+  "send_controls",
+  "section_break_yrvb",
+  "reads"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_ogkd",
+   "fieldtype": "Section Break"
+  },
+  {
+   "columns": 2,
+   "fieldname": "device_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Device ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "reads",
+   "fieldtype": "Table",
+   "label": "Reads",
+   "options": "LCP Reader",
+   "description": "Latest 100 readings, newest first. Older readings remain stored.",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "ip",
+   "description": "Private IPv4 address, e.g. 192.168.1.42",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "IP",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_buzzer",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable Buzzer"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_ir",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable IR"
+  },
+  {
+   "columns": 2,
+   "fieldname": "column_break_abjf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_nqdc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_yrvb",
+   "fieldtype": "Section Break"
+  },
+  {
+   "button_color": "Success",
+   "depends_on": "eval:doc.ip && doc.ip.trim()",
+   "fieldname": "check_connection",
+   "fieldtype": "Button",
+   "label": "Check connection"
+  },
+  {
+   "depends_on": "eval:!doc.__islocal",
+   "fieldname": "send_controls",
+   "fieldtype": "Button",
+   "label": "Send Controls"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-15 20:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "sensors",
+ "name": "LCPS",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

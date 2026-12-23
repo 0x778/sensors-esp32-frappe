@@ -12,21 +12,23 @@ from sensors.api import record_reading
 POLL_SECONDS = 2
 
 
-def _sample(ip, enable_ir, enable_buzzer, sync_controls):
-	reading = esp32.read(ip)
+def _sample(ip, enable_buzzer, sync_controls):
+	distance = esp32.read(ip)
 	if sync_controls:
 		try:
-			esp32.send_controls(ip, enable_ir, enable_buzzer)
+			esp32.send_controls(ip, enable_buzzer)
 		except esp32.DeviceError as error:
-			return reading, str(error)
-	return reading, None
+			return distance, str(error)
+	return distance, None
 
 
 def _poll_once(pool, synced, errors):
-	devices = frappe.get_all("LCPS", fields=["name", "ip", "enable_ir", "enable_buzzer"])
+	devices = frappe.get_all(
+		"LCPS", filters={"disable_receiving": 0}, fields=["name", "ip", "enable_buzzer"]
+	)
 	pending = {}
 	for device in devices:
-		settings = (device.ip, device.enable_ir, device.enable_buzzer)
+		settings = (device.ip, device.enable_buzzer)
 		future = pool.submit(_sample, *settings, synced.get(device.name) != settings)
 		pending[future] = (device.name, settings)
 
@@ -35,8 +37,8 @@ def _poll_once(pool, synced, errors):
 	for future in as_completed(pending):
 		name, settings = pending[future]
 		try:
-			reading, error = future.result()
-			record_reading(name, settings[0], reading)
+			distance, error = future.result()
+			record_reading(name, settings[0], distance)
 			frappe.db.commit()
 		except esp32.DeviceError as failure:
 			frappe.db.rollback()
@@ -57,7 +59,7 @@ def _poll_once(pool, synced, errors):
 @click.option("--once", is_flag=True, help="Run one polling cycle and exit.")
 @pass_context
 def poll_lcps(context, once):
-	"""Poll all LCPS devices on one site every two seconds."""
+	"""Poll LCPS devices with receiving enabled on one site every two seconds."""
 	if len(context.sites) != 1:
 		raise click.UsageError("Specify one site with --site.")
 	site = context.sites[0]

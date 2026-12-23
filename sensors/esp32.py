@@ -5,6 +5,7 @@ from ipaddress import IPv4Address, IPv4Network
 
 LAN_NETWORKS = tuple(IPv4Network(network) for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 MAX_READING_BYTES = 4096
+MAX_ERROR_BYTES = 512
 
 
 class DeviceError(Exception):
@@ -42,9 +43,13 @@ def ping(ip: str) -> bool:
 	return result.returncode == 0
 
 
-def _request(ip: str, method: str, path: str, payload: dict | None = None) -> bytes:
+def _request(
+	ip: str, method: str, path: str, payload: dict | None = None, *, extra_headers: dict[str, str] | None = None
+) -> bytes:
 	connection = HTTPConnection(validate_ip(ip), timeout=0.8)
 	headers = {"Connection": "close", "Accept": "application/json"}
+	if extra_headers:
+		headers.update(extra_headers)
 	body = None
 	if payload is not None:
 		body = json.dumps(payload)
@@ -53,7 +58,12 @@ def _request(ip: str, method: str, path: str, payload: dict | None = None) -> by
 		connection.request(method, path, body=body, headers=headers)
 		with connection.getresponse() as response:
 			if not 200 <= response.status < 300:
-				raise DeviceError(f"ESP32 {method} {path} returned HTTP {response.status}.")
+				message = f"ESP32 {method} {path} returned HTTP {response.status}."
+				try:
+					detail = " ".join(response.read(MAX_ERROR_BYTES).decode("utf-8", errors="replace").split())
+				except (OSError, HTTPException):
+					detail = ""
+				raise DeviceError(f"{message} Device response: {detail}" if detail else message)
 			if method == "POST":
 				return b""
 			data = response.read(MAX_READING_BYTES + 1)
@@ -66,7 +76,13 @@ def _request(ip: str, method: str, path: str, payload: dict | None = None) -> by
 		connection.close()
 
 
-def read(ip: str) -> dict:
+def validate_distance(value: object) -> float:
+	if type(value) not in (int, float) or not 0 <= value < 10**12:
+		raise DeviceError("Expected a finite, non-negative distance_cm below 10^12.")
+	return float(value)
+
+
+def read(ip: str) -> float:
 	try:
 		data = json.loads(_request(ip, "GET", "/readings"))
 	except (ValueError, RecursionError) as error:
@@ -74,27 +90,16 @@ def read(ip: str) -> dict:
 	if not isinstance(data, dict):
 		raise DeviceError("Expected a JSON object from the ESP32.")
 
-	def status(key):
-		value = data.get(key)
-		if not isinstance(value, int) or value not in (0, 1):
-			raise DeviceError(f"Expected true, false, 0 or 1 for {key}.")
-		return int(value)
-
-	def measurement(key):
-		value = data.get(key, 0)
-		if type(value) is not int or not 0 <= value <= 2_147_483_647:
-			raise DeviceError(f"Expected a non-negative integer for {key}.")
-		return value
-
-	return {
-		"buzzar_status": status("buzzer_status"),
-		"ir_sensor_status": status("ir_sensor_status"),
-		"buzzer_frequence": measurement("buzzer_frequency_hz"),
-		"buzzer_duration_ms": measurement("buzzer_duration_ms"),
-	}
+	return validate_distance(data.get("distance_cm"))
 
 
-def send_controls(ip: str, enable_ir: int, enable_buzzer: int) -> dict:
-	controls = {"enable_ir": bool(int(enable_ir)), "enable_buzzer": bool(int(enable_buzzer))}
+def send_controls(ip: str, enable_buzzer: int) -> dict:
+	controls = {"enable_buzzer": bool(int(enable_buzzer))}
 	_request(ip, "POST", "/controls", controls)
 	return controls
+
+
+def send_relay(ip: str, *, on: bool, relay_number: int) -> None:
+	command = {"relay": relay_number, "on": int(on)}
+	print(command)
+	_request(ip, "POST", "/api/method/relay", command, extra_headers={"X-Relay-Key": "ahmed"})

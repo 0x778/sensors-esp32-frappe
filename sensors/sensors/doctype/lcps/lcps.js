@@ -2,18 +2,22 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("LCPS", {
-	setup(frm) {
-		frappe.realtime.on("lcps_reading", ({ row, limit }) => {
-			if (cur_frm !== frm || frm.doc?.name !== row.parent) return;
-			const reads = (frm.doc.reads ??= []);
-			if (reads.some((reading) => reading.name === row.name)) return;
-			frappe.model.add_to_locals(row);
-			reads.unshift(row);
-			if (reads.length > limit) {
-				const oldest = reads.pop();
-				delete locals[oldest.doctype][oldest.name];
-			}
-			frm.refresh_field("reads");
+	refresh(frm) {
+		render_relay_controls(frm);
+		if (frm.is_new() || !frm.has_perm("write")) return;
+
+		const disabled = Boolean(frm.doc.disable_receiving);
+		const label = disabled ? __("Enable Receiving") : __("Disable Receiving");
+		frm.add_custom_button(label, async () => {
+			if (frm.is_dirty()) return frappe.msgprint(__("Save the device first."));
+
+			await frappe.call({
+				method: "sensors.api.set_receiving_disabled",
+				args: { name: frm.doc.name, disabled: !disabled },
+				freeze: true,
+				freeze_message: __("Updating receiving…"),
+			});
+			await frm.reload_doc();
 		});
 	},
 
@@ -46,3 +50,42 @@ frappe.ui.form.on("LCPS", {
 		frappe.show_alert({ message: __("Controls sent."), indicator: "green" });
 	},
 });
+
+function render_relay_controls(frm) {
+	const parent = frm.fields_dict.relay_controls.$wrapper.empty();
+	if (frm.is_new()) return;
+
+	const can_write = frm.has_perm("write");
+
+	function add_checkbox(fieldname, label, relay_number) {
+		const saved_value = Boolean(frm.doc[fieldname]);
+		const input = $("<input>", { type: "checkbox" })
+			.prop("checked", saved_value)
+			.prop("disabled", !can_write)
+			.on("change", async () => {
+				const on = input.prop("checked");
+				input.prop("checked", saved_value);
+				if (frm.is_dirty()) return frappe.msgprint(__("Save the device first."));
+
+				const args = { name: frm.doc.name, on };
+				if (relay_number !== undefined) args.relay_number = relay_number;
+				await frappe.call({
+					method: "sensors.api.set_relay",
+					args,
+					freeze: true,
+					freeze_message: __("Updating relay…"),
+				});
+				await frm.reload_doc();
+			});
+
+		const label_element = $("<label>").append(input, " ", $("<span>").text(label));
+		$("<div>", { class: "checkbox" }).append(label_element).appendTo(parent);
+	}
+
+	add_checkbox("enable_relay", __("Enable Relay"));
+	if (frm.doc.enable_relay) {
+		for (let number = 1; number <= 7; number++) {
+			add_checkbox(`relay_${number}`, __("Relay {0}", [number]), number);
+		}
+	}
+}

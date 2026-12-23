@@ -5,7 +5,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from sensors import api, esp32
+from sensors import esp32
+
+RELAY_FIELDS = tuple(f"relay_{number}" for number in range(1, 8))
 
 
 class LCPS(Document):
@@ -14,22 +16,8 @@ class LCPS(Document):
 			self.ip = esp32.validate_ip(self.ip)
 		except esp32.DeviceError as error:
 			frappe.throw(_(str(error)))
-		previous = self.get_doc_before_save()
-		self.set("reads", previous.reads if previous else [])
-
-	def _load_child_table_from_db(self, fieldname, child_doctype):
-		if fieldname != "reads":
-			return super()._load_child_table_from_db(fieldname, child_doctype)
-		return frappe.db.get_values(
-			child_doctype,
-			{"parent": self.name, "parenttype": self.doctype, "parentfield": fieldname},
-			"*",
-			as_dict=True,
-			order_by="idx desc",
-			limit=api.READS_LIMIT,
-		)
-
-	def update_child_table(self, fieldname, df=None):
-		"""Never reconcile the append-only readings against a partial or stale form."""
-		if fieldname != "reads":
-			super().update_child_table(fieldname, df)
+		previous = self.get_doc_before_save() or {}
+		if any(
+			bool(self.get(field)) != bool(previous.get(field)) for field in ("enable_relay", *RELAY_FIELDS)
+		):
+			frappe.throw(_("Use the relay controls to change relay settings."))

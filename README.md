@@ -1,8 +1,8 @@
 # Sensors
 
-Frappe v16 polls ESP32 devices over HTTP. Each saved **LCPS** document represents one
-device. Its **Reads** table stores the reported IR and buzzer states, independently
-of the two checkboxes that specify what should be enabled.
+Frappe v16 stores ESP32 ultrasound measurements in **LCP Reader**. Each reading
+has a timestamp, a distance in centimeters, and a **Device ID** link to the
+corresponding **LCPS** document. Filter LCP Reader by Device ID to see one device's history.
 
 ### Installation
 
@@ -18,18 +18,20 @@ bench --site YOUR_SITE install-app sensors
 
 1. On an existing installation, run `bench --site YOUR_SITE migrate` from the Bench
    directory and restart the Frappe processes to load the new code.
-2. In Desk, create an **LCPS** record with a unique Device ID and a private IPv4
-   address, e.g. `192.168.1.42`. Use one record per ESP32.
+2. In Desk, create one **LCPS** record per ESP32 with its Device ID and private
+   IPv4 address, such as `192.168.1.42`. Give each device a distinct IP and use DHCP
+   reservations or static addresses for devices that send readings.
 3. **Check connection** appears when the IP field has a value, even before saving.
    It sends one ICMP ping from the Frappe server without saving or recording a reading.
-   The server needs the Linux `ping` command and ICMP access. A reply confirms
-   network reachability, not the ESP32 HTTP endpoints. After saving, **Send Controls**
-   immediately sends the saved checkbox values.
-4. Run one poller per site, separately from the normal Frappe scheduler:
+   The server needs the Linux `ping` command and ICMP access. After saving,
+   **Send Controls** sends the saved **Enable Buzzer** setting.
+4. Configure the ESP32 to send readings to the Frappe API below. If the firmware
+   serves readings over HTTP, use the poller instead. Run one poller per site,
+   separately from the normal Frappe scheduler.
 
 ```bash
 bench --site YOUR_SITE poll-lcps --once  # sample and synchronize once
-bench --site YOUR_SITE poll-lcps         # keep running; Ctrl+C stops it
+bench --site YOUR_SITE poll-lcps         # keep running until Ctrl+C
 ```
 
 For development, add `lcps: bench --site YOUR_SITE poll-lcps` to your Bench
@@ -42,12 +44,11 @@ unreachable devices may extend a cycle. Failed or invalid GETs never create fake
 readings. The poller sends the saved settings after the first successful GET,
 when settings change, and after reconnecting. A failed POST is retried on the
 next successful poll without discarding that reading. Errors appear in the
-poller's output. A checkbox controls the feature, not the polling process.
+poller's output. At two seconds per sample, each device can add 43,200 readings per day.
 
-Reads are append-only and timestamped by Frappe. The form shows the latest 100
-rows, newest first, and updates via Frappe realtime. Refresh the form if Socket.IO
-is unavailable. All older rows remain in `LCP Reader`: at two seconds per sample
-each device can add 43,200 rows per day. Plan for storage and backups.
+Use **Disable Receiving** on a saved LCPS record to pause new readings for that
+device. This blocks uploads and skips the device during polling. Use
+**Enable Receiving** to resume. Existing LCP Reader records remain available.
 
 ### ESP32 HTTP contract
 
@@ -56,42 +57,69 @@ isolated LAN: device HTTP has no authentication or encryption. Only bare IPv4
 addresses in `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16` are accepted.
 Redirects are not followed. Respond promptly (0.8-second socket timeout).
 
-**`GET /readings`** — Return HTTP 200 with a JSON object, at most 4096 bytes:
+**`GET /readings`** returns HTTP 200 with a JSON object of up to 4096 bytes.
 
 ```json
-{
-  "buzzer_status": false,
-  "ir_sensor_status": true,
-  "buzzer_frequency_hz": 0,
-  "buzzer_duration_ms": 0
-}
+{"distance_cm": 21.75}
 ```
 
-Both statuses are required (booleans or integer `0`/`1`). Report whether the
-buzzer is active and whether the IR sensor detects an object. Keep responding
-even when features are disabled. Frequency and duration are optional non-negative
-integers, defaulting to zero. Frappe maps the wire names to the existing fields
-`buzzar_status`, `ir_sensor_status`, `buzzer_frequence` and `buzzer_duration_ms`.
+Send `distance_cm` as a finite, non-negative JSON number in centimeters.
 
-**`POST /controls`** — Accept `Content-Type: application/json` with exactly:
+**`POST /controls`** accepts `Content-Type: application/json` with the saved buzzer setting.
 
 ```json
-{"enable_ir": true, "enable_buzzer": false}
+{"enable_buzzer": false}
 ```
 
-Set both features to the supplied states, rather than toggling them. Return a
-2xx response (e.g. `204 No Content`) after applying the settings. The poller
-does not send unchanged settings on every cycle, so persist them across reboots
-or use **Send Controls** to resynchronize.
+Set the buzzer to the supplied state and return a 2xx response such as
+`204 No Content`. The poller sends settings when they change or when it reconnects.
+Persist the setting across reboots or use **Send Controls** to resynchronize.
+
+### Relay outputs
+
+On a saved LCPS record, check **Enable Relay** to show outputs **Relay 1**
+through **Relay 7**. Switching **Enable Relay** off hides the controls and leaves
+the outputs in their current state. Change an individual output to send its
+state to the saved device IP. Frappe updates that checkbox after the ESP32
+acknowledges the change.
+
+Frappe sends **`POST /api/method/relay`** with the `X-Relay-Key` header and one of the JSON payloads below.
+Relay numbers identify logical channels 1 through 7, which the firmware maps
+to GPIO pins.
+
+| JSON body | ESP32 action |
+| --- | --- |
+| `{"relay":3,"on":1}` | Switch relay 3 on. |
+| `{"relay":3,"on":0}` | Switch relay 3 off. |
+
+Apply the explicit state and return a 2xx response after the command succeeds.
 
 ### Frappe API
 
-All endpoints require authentication. For an unsaved IP, use
+All endpoints require authentication.
+
+To send a measurement from the ESP32, make this request with Frappe API token
+authentication for a user with **write** permission on the matching LCPS record.
+
+```http
+POST /api/method/sensors.api.receive_ultrasound
+Authorization: token API_KEY:API_SECRET
+Content-Type: application/json
+
+{"distance_cm": 21.75}
+```
+
+Frappe matches the request's source IPv4 address to the **IP** field in LCPS and
+returns the new LCP Reader document in `message`. Unregistered or duplicate IPs
+cause the request to fail. Send directly from the ESP32, or configure a trusted
+reverse proxy so the WSGI request's `REMOTE_ADDR` contains the device's IP.
+
+For an unsaved IP, use
 `POST /api/method/sensors.api.check_connection` with `{"ip":"192.168.1.42"}`.
 It requires LCPS **create** or **write** permission and returns a boolean in `message`.
 
 The following two endpoints require **write** permission on the saved LCPS
-record. Use its document name, not an arbitrary IP. Example request body for both:
+record. Use the LCPS document name in the request body.
 
 ```json
 {"name": "ESP32-01"}
@@ -99,8 +127,8 @@ record. Use its document name, not an arbitrary IP. Example request body for bot
 
 | Method and path | Frappe `message` on success |
 | --- | --- |
-| `POST /api/method/sensors.api.fetch_reading` | The newly inserted Reads child row |
-| `POST /api/method/sensors.api.send_controls` | The two checkbox values accepted by the device |
+| `POST /api/method/sensors.api.fetch_reading` | The new LCP Reader document |
+| `POST /api/method/sensors.api.send_controls` | The buzzer setting accepted by the device |
 
 Run the tests on a test site with `bench --site YOUR_TEST_SITE run-tests --module sensors.sensors.doctype.lcps.test_lcps`. They simulate device responses; no hardware is needed.
 

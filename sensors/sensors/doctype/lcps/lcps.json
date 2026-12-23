@@ -13,11 +13,19 @@
   "ip",
   "column_break_nqdc",
   "enable_buzzer",
-  "enable_ir",
   "check_connection",
   "send_controls",
+  "disable_receiving",
   "section_break_yrvb",
-  "reads"
+  "relay_controls",
+  "enable_relay",
+  "relay_1",
+  "relay_2",
+  "relay_3",
+  "relay_4",
+  "relay_5",
+  "relay_6",
+  "relay_7"
  ],
  "fields": [
   {
@@ -34,22 +42,14 @@
    "unique": 1
   },
   {
-   "fieldname": "reads",
-   "fieldtype": "Table",
-   "label": "Reads",
-   "options": "LCP Reader",
-   "description": "Latest 100 readings, newest first. Older readings remain stored.",
-   "no_copy": 1,
-   "read_only": 1
-  },
-  {
    "columns": 1,
-   "fieldname": "ip",
    "description": "Private IPv4 address, e.g. 192.168.1.42",
+   "fieldname": "ip",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "IP",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "default": "0",
@@ -57,13 +57,6 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Enable Buzzer"
-  },
-  {
-   "default": "0",
-   "fieldname": "enable_ir",
-   "fieldtype": "Check",
-   "in_list_view": 1,
-   "label": "Enable IR"
   },
   {
    "columns": 2,
@@ -76,7 +69,9 @@
   },
   {
    "fieldname": "section_break_yrvb",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Relay",
+   "depends_on": "eval:!doc.__islocal"
   },
   {
    "button_color": "Success",
@@ -90,12 +85,97 @@
    "fieldname": "send_controls",
    "fieldtype": "Button",
    "label": "Send Controls"
+  },
+  {
+   "default": "0",
+   "fieldname": "disable_receiving",
+   "fieldtype": "Check",
+   "label": "Receiving Disabled",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "relay_controls",
+   "fieldtype": "HTML",
+   "depends_on": "eval:!doc.__islocal"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_relay",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Enable Relay",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_1",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 1",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_2",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 2",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_3",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 3",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_4",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 4",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_5",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 5",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_6",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 6",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "relay_7",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Relay 7",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 20:20:00.000000",
+ "modified": "2026-12-22 19:56:37.560149",
  "modified_by": "Administrator",
  "module": "sensors",
  "name": "LCPS",

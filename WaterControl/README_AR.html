@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل مشروع خزان المياه | ESP32</title>
+<style>
+body{font:17px/1.8 Tahoma,Arial,sans-serif;color:#153747;max-width:830px;margin:auto;padding:4vw}
+h1{margin:0;line-height:1.4}h2{margin:1.5em 0 .35em;font-size:1.25em;color:#006d6b}
+p,ol{margin:.5em 0}small{color:#006d6b;font-weight:bold;letter-spacing:1px}
+code,pre{direction:ltr;unicode-bidi:isolate;color:#114f61;background:#edf6f7;font:.92em/1.65 monospace}
+code{padding:2px 4px;border-radius:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:.95em}
+td,th{border-bottom:1px solid #c8dcdf;padding:7px;vertical-align:top}th{background:#edf6f7}
+aside{border-right:4px solid #ce7914;background:#fff6e8;padding:12px;margin:18px 0}
+@media print{body{font-size:11pt;padding:0}h2{break-after:avoid}tr,aside,pre{break-inside:avoid}}
+</style>
+<small>ESP32 &nbsp; / &nbsp; WATER CONTROL</small>
+<h1>دليل تشغيل مشروع خزان المياه</h1>
+<p>يقيس الحساس المسافة إلى سطح الماء. إذا كان الحساس مثبتاً أعلى الخزان، تقل المسافة عند ارتفاع الماء. القياس المعروض بالسنتيمتر، ولا يحسب البرنامج نسبة الامتلاء.</p>
+<aside><b>قبل تجربة الريليهات</b> افصل الحمل عن المضخة والصمام واختبر أولاً دون تشغيلهما فعلياً. التحكم يدوي. لا يوقف البرنامج المضخة عند امتلاء الخزان أو تعطل الحساس أو انقطاع الشبكة. تعرض حالة ON وOFF أمر البرنامج للريليه، ولا تؤكد حركة المضخة أو وضع الصمام.</aside>
+<h2>١. فتح المشروع</h2>
+<ol>
+<li>فك الضغط واحتفظ بكل الملفات داخل مجلد <code>WaterControl</code>. افتح <code>WaterControl.ino</code> في Arduino IDE. تظهر ملفات الكود في تبويبات منفصلة.</li>
+<li>من Boards Manager ثبّت حزمة <code>esp32 by Espressif Systems</code> إذا لم تكن مثبتة. اختر طراز لوحتك والمنفذ. استُخدم <code>ESP32 Dev Module</code> مع الإصدار <code>3.3.7</code> في اختبار التجميع.</li>
+<li>من تبويب <code>Config.h</code> عدّل <code>SSID</code> و<code>WIFI_PASSWORD</code> و<code>OTA_PASSWORD</code>. اختر كلمة مرور مستقلة للتحديث. إذا أبقيت كلمة مرور الشبكة الافتراضية يعمل الحساس والتحكم التسلسلي محلياً. إذا أبقيت كلمة مرور التحديث الافتراضية يبقى OTA معطلاً.</li>
+<li>تأكد أن العنوان الثابت <code>192.168.88.73</code> متاح في شبكتك وأن البوابة <code>192.168.88.1</code> صحيحة. عدّل عناوين الشبكة في الإعدادات إن لزم.</li>
+<li>اضغط Verify ثم ارفع البرنامج أول مرة عبر USB. افتح Serial Monitor واختر <code>115200</code> و<code>Newline</code>، ثم أرسل <code>STATUS</code>. أثناء التحديث عبر OTA يوقف البرنامج الريليهين ويعلّق الأوامر والقياس.</li>
+</ol>
+<h2>٢. اختبار الأوامر</h2>
+<table><tr><th>الأمر</th><th>ما يفعله</th></tr>
+<tr><td><code>HELP</code></td><td>يعرض الأوامر المتاحة.</td></tr>
+<tr><td><code>STATUS</code></td><td>يعرض الشبكة والتحديث والريليهات وآخر قراءة ومدة التشغيل.</td></tr>
+<tr><td><code>MOTOR ON</code> / <code>MOTOR OFF</code></td><td>يشغّل ريليه المضخة أو يطفئه على GPIO 25.</td></tr>
+<tr><td><code>VALVE ON</code> / <code>VALVE OFF</code></td><td>يشغّل ريليه الصمام أو يطفئه على GPIO 26.</td></tr>
+<tr><td><code>STOP</code></td><td>يطفئ الريليهين معاً.</td></tr></table>
+<p>الإعداد الأصلي للريليهين هو <code>Active LOW</code>. المنفذ 18 للإرسال TRIG والمنفذ 19 للاستقبال ECHO. يقرأ البرنامج الحساس كل 500 ملي ثانية ويقبل المسافات من 23 إلى 500 سم. إذا ظهر <code>Invalid measurement</code> فقد انتهت مهلة الصدى أو خرجت القراءة عن هذا المجال.</p>
+<h2>٣. أين أجد كل جزء من الكود؟</h2>
+<table><tr><th>الطبقة</th><th>الملفات</th><th>وظيفتها</th></tr>
+<tr><td>١. التطبيق</td><td><code>WaterControl.ino</code> و<code>Commands.cpp</code></td><td>تشغيل setup وloop، قراءة الأوامر وتجميع القياسات. ملف ino يقوم بدور main.cpp في الرسم.</td></tr>
+<tr><td>٢. واجهة الإرسال</td><td><code>ITransport.h</code> و<code>Telemetry.h</code></td><td>تعريف بيانات القياس ووظيفتَي send وloop.</td></tr>
+<tr><td>٣. طرق الإرسال</td><td><code>Transport.cpp</code> و<code>HttpTransport.cpp</code> و<code>MqttTransport.cpp</code></td><td>اختيار طريقة واحدة وإرسال أحدث قراءة في مهمة منفصلة.</td></tr>
+<tr><td>٤. الأجهزة والشبكة</td><td><code>Sensor.cpp</code> و<code>Outputs.cpp</code> و<code>Connectivity.cpp</code></td><td>قراءة الحساس والتحكم بالريليهين ومتابعة Wi-Fi وOTA.</td></tr></table>
+<p>للتجربة غيّر <code>MEDIAN_OF_THREE</code> إلى <code>true</code>. عندها يأخذ البرنامج القيمة الوسطى من آخر ثلاث قراءات متتالية صالحة. مثلاً إذا كانت القراءات 100 ثم 480 ثم 110 سم فالنتيجة 110 سم. يعرض أول قراءتين مباشرة ويبدأ من جديد بعد كل قراءة غير صالحة. لا يتطلب المشروع زراً أو جرساً.</p>
+<h2>٤. إرسال القياسات اختياري</h2>
+<p>للتشغيل العادي اترك السطر التالي كما هو في <code>Config.h</code>.</p>
+<pre>#define TRANSPORT_MODE TRANSPORT_OFF</pre>
+<p>لتفعيل الإرسال استبدل الكلمة الأخيرة في السطر بأحد الخيارين ثم أعد رفع البرنامج.</p>
+<ul>
+<li><code>TRANSPORT_HTTP</code> اضبط <code>HTTP_URL</code> على رابط POST الكامل في سيرفرك. إذا كنت تستخدم Frappe تأكد أن المسار يقبل الحقول أدناه، أو عدّل أسماءها في <code>Telemetry.h</code>. اضبط <code>HTTP_AUTH</code> إذا كان الخادم يحتاج إلى مصادقة.</li>
+<li><code>TRANSPORT_MQTT</code> ثبّت مكتبة <code>PubSubClient</code> من Library Manager. ضع عنوان الوسيط في <code>MQTT_HOST</code> وحدد المنفذ والموضوع. اشترك من تطبيق المراقبة في <code>home/tank/telemetry</code> إذا أبقيت الموضوع الافتراضي.</li>
+</ul>
+<p>الوضع العادي بدون TLS يرسل بيانات غير مشفرة. لا تضع أسراراً في الرابط. للمصادقة اضبط <code>TLS</code> على <code>true</code> وضع شهادة الجذر في <code>ROOT_CA</code> بصيغة PEM. استخدم رابط HTTPS أو منفذ MQTT المشفّر. يحتاج ضبط الوقت التلقائي إلى الوصول لخادم NTP. لا تشارك ملف الإعدادات بعد إدخال كلمات المرور.</p>
+<p>يرسل البرنامج أحدث قياس عند الاتصال ثم كل خمس ثوانٍ تقريباً. لا يحتفظ بأرشيف أثناء الانقطاع ولا يستقبل أوامر عبر الشبكة. مثال على البيانات المرسلة</p>
+<pre>{
+  "distance_cm": 150.00,
+  "sensor_valid": true,
+  "motor_on": false,
+  "valve_on": false,
+  "uptime_s": 30
+}</pre>
+<p>عند فشل القياس تكون قيمة <code>distance_cm</code> هي <code>null</code> وتصبح <code>sensor_valid</code> مساوية لـ <code>false</code>.</p>
+</html>

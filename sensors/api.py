@@ -3,10 +3,17 @@ from html import escape
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import now_datetime
+from frappe.utils import cint, now_datetime
 
 from sensors import esp32
+from sensors.sensors.doctype.esp_settings.esp_settings import get_esp_settings
 from sensors.sensors.doctype.lcps.lcps import RELAY_FIELDS
+from sensors.sensors.doctype.sensors_setting.sensors_setting import get_settings
+
+
+def _ensure_monitoring_enabled():
+	if not get_settings().enable_sensor_monitoring:
+		raise esp32.DeviceError(_("Sensor monitoring is disabled in Sensors Setting."))
 
 
 def _device_for_ip(ip: str) -> str:
@@ -29,18 +36,29 @@ def _check_receiving(device):
 
 
 def _insert_reading(name: str, distance: float) -> dict:
-	row = frappe.get_doc(
-		{
-			"doctype": "LCP Reader",
-			"device_id": name,
-			"read_at": now_datetime(),
-			"distance": distance,
-		}
-	).insert(ignore_permissions=True)
+	tank_name = frappe.db.get_value("Tank", {"device_id": name, "enabled": 1}, "name")
+	tank_doc = frappe.get_doc("Tank", tank_name) if tank_name else None
+	level = tank_doc.compute_level(distance) if tank_doc else None
+
+	payload = {
+		"doctype": "LCP Reader",
+		"device_id": name,
+		"tank": tank_name,
+		"read_at": now_datetime(),
+		"distance": distance,
+		"valid": 1,
+	}
+	if level is not None:
+		payload["percentage"], payload["liters"], payload["status"] = level
+
+	row = frappe.get_doc(payload).insert(ignore_permissions=True)
+	if tank_doc:
+		tank_doc.update_from_reading(distance, row.read_at)
 	return row.as_dict()
 
 
 def record_reading(name: str, ip: str, distance: float) -> dict:
+	_ensure_monitoring_enabled()
 	if _device_for_ip(ip) != name:
 		raise esp32.DeviceError("The LCPS device was removed or its IP changed.")
 	return _insert_reading(name, distance)
@@ -50,13 +68,49 @@ def record_reading(name: str, ip: str, distance: float) -> dict:
 def receive_ultrasound(distance_cm=None) -> dict:
 	"""Store an ultrasound reading against the LCPS device at the request's source IP."""
 	try:
+		_ensure_monitoring_enabled()
 		distance = esp32.validate_distance(distance_cm)
 		print(f"Received distance: {distance} cm")
 		name = _device_for_ip(frappe.request.remote_addr)
 		frappe.get_doc("LCPS", name, check_permission="write")
-		return _insert_reading(name, distance)
+		result = _insert_reading(name, distance)
+		result["config_version"] = cint(get_esp_settings().config_version) or 1
+		return result
 	except esp32.DeviceError as error:
 		frappe.throw(_(str(error)))
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_config() -> dict:
+	"""Return runtime ESP Settings for the LCPS device at the request's source IP."""
+	try:
+		name = _device_for_ip(frappe.request.remote_addr)
+		frappe.get_doc("LCPS", name, check_permission="read")
+		settings = get_esp_settings()
+		frappe.db.set_single_value("ESP Settings", "last_synced_at", now_datetime(), update_modified=False)
+		return settings.as_esp_config()
+	except esp32.DeviceError as error:
+		frappe.throw(_(str(error)))
+
+
+@frappe.whitelist(methods=["POST"])
+def push_config() -> dict:
+	"""Push ESP Settings JSON to the ESP32 device at esp_ip:esp_port."""
+	frappe.has_permission("ESP Settings", "write", throw=True)
+	settings = get_esp_settings()
+	config = settings.as_esp_config()
+	port = cint(settings.esp_port) or 80
+	relay_key = settings.relay_key or "ahmed"
+	try:
+		esp32.send_config(settings.esp_ip, config, port=port, relay_key=relay_key)
+	except esp32.DeviceError as error:
+		frappe.throw(escape(_(str(error))))
+	frappe.db.set_single_value("ESP Settings", "last_synced_at", now_datetime(), update_modified=False)
+	return {
+		"pushed": True,
+		"target": f"http://{settings.esp_ip}:{port}/api/method/config",
+		"config": config,
+	}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -106,6 +160,7 @@ def fetch_reading(name: str) -> dict:
 	"""Fetch and store one sample for a saved LCPS device."""
 	device = frappe.get_doc("LCPS", name, check_permission="write")
 	try:
+		_ensure_monitoring_enabled()
 		_check_receiving(device)
 		return record_reading(device.name, device.ip, esp32.read(device.ip))
 	except esp32.DeviceError as error:

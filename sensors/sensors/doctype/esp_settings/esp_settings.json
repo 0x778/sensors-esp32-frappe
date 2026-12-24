@@ -1,0 +1,329 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-12-23 14:55:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "network_settings_section",
+  "esp_ip",
+  "gateway",
+  "subnet",
+  "dns1",
+  "dns2",
+  "column_break_network",
+  "esp_port",
+  "ota_port",
+  "server_ip",
+  "server_port",
+  "wifi_retry_ms",
+  "credentials_section",
+  "wifi_ssid",
+  "wifi_password",
+  "ota_hostname",
+  "ota_password",
+  "column_break_creds",
+  "api_key",
+  "api_secret",
+  "use_tls",
+  "frappe_path",
+  "relay_path",
+  "sensor_configuration_section",
+  "sensor_interval_ms",
+  "send_interval_ms",
+  "timeout_us",
+  "column_break_sensor",
+  "min_distance_cm",
+  "max_distance_cm",
+  "median_of_three",
+  "output_relay_section",
+  "motor_active_low",
+  "valve_active_low",
+  "column_break_relay",
+  "relay_key",
+  "sync_metadata_section",
+  "config_version",
+  "column_break_sync",
+  "last_synced_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "network_settings_section",
+   "fieldtype": "Section Break",
+   "label": "IP & Port Settings"
+  },
+  {
+   "default": "192.168.88.73",
+   "description": "Static IPv4 address assigned to the ESP32 device.",
+   "fieldname": "esp_ip",
+   "fieldtype": "Data",
+   "label": "ESP32 IP Address",
+   "reqd": 1
+  },
+  {
+   "default": "192.168.88.1",
+   "fieldname": "gateway",
+   "fieldtype": "Data",
+   "label": "Gateway"
+  },
+  {
+   "default": "255.255.255.0",
+   "fieldname": "subnet",
+   "fieldtype": "Data",
+   "label": "Subnet Mask"
+  },
+  {
+   "default": "192.168.88.1",
+   "fieldname": "dns1",
+   "fieldtype": "Data",
+   "label": "Primary DNS"
+  },
+  {
+   "default": "8.8.8.8",
+   "fieldname": "dns2",
+   "fieldtype": "Data",
+   "label": "Secondary DNS"
+  },
+  {
+   "fieldname": "column_break_network",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "80",
+   "description": "HTTP port the ESP32 listens on for relay commands.",
+   "fieldname": "esp_port",
+   "fieldtype": "Int",
+   "label": "ESP32 HTTP Port",
+   "reqd": 1
+  },
+  {
+   "default": "3232",
+   "description": "Port used for wireless ArduinoOTA firmware uploads.",
+   "fieldname": "ota_port",
+   "fieldtype": "Int",
+   "label": "OTA Port",
+   "reqd": 1
+  },
+  {
+   "default": "192.168.88.94",
+   "description": "IPv4 address of the Frappe server.",
+   "fieldname": "server_ip",
+   "fieldtype": "Data",
+   "label": "Frappe Server IP",
+   "reqd": 1
+  },
+  {
+   "default": "8001",
+   "description": "HTTP port of the Frappe server.",
+   "fieldname": "server_port",
+   "fieldtype": "Int",
+   "label": "Frappe Server Port",
+   "reqd": 1
+  },
+  {
+   "default": "15000",
+   "fieldname": "wifi_retry_ms",
+   "fieldtype": "Int",
+   "label": "Wi-Fi Retry Interval (ms)"
+  },
+  {
+   "fieldname": "credentials_section",
+   "fieldtype": "Section Break",
+   "label": "Wi-Fi, OTA & API Credentials"
+  },
+  {
+   "default": "Prosite_Diwan",
+   "fieldname": "wifi_ssid",
+   "fieldtype": "Data",
+   "label": "Wi-Fi SSID"
+  },
+  {
+   "fieldname": "wifi_password",
+   "fieldtype": "Password",
+   "label": "Wi-Fi Password"
+  },
+  {
+   "default": "esp32-ota",
+   "fieldname": "ota_hostname",
+   "fieldtype": "Data",
+   "label": "OTA Hostname"
+  },
+  {
+   "description": "Leave blank to allow OTA updates without a password.",
+   "fieldname": "ota_password",
+   "fieldtype": "Password",
+   "label": "OTA Password"
+  },
+  {
+   "fieldname": "column_break_creds",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "92009be20be4729",
+   "fieldname": "api_key",
+   "fieldtype": "Data",
+   "label": "Frappe API Key"
+  },
+  {
+   "fieldname": "api_secret",
+   "fieldtype": "Password",
+   "label": "Frappe API Secret"
+  },
+  {
+   "default": "0",
+   "fieldname": "use_tls",
+   "fieldtype": "Check",
+   "label": "Use HTTPS / TLS"
+  },
+  {
+   "default": "/api/method/sensors.api.receive_ultrasound",
+   "fieldname": "frappe_path",
+   "fieldtype": "Data",
+   "label": "Telemetry Endpoint Path"
+  },
+  {
+   "default": "/api/method/relay",
+   "fieldname": "relay_path",
+   "fieldtype": "Data",
+   "label": "Relay Endpoint Path"
+  },
+  {
+   "fieldname": "sensor_configuration_section",
+   "fieldtype": "Section Break",
+   "label": "Sensor Configuration"
+  },
+  {
+   "default": "500",
+   "description": "How often the ESP32 reads the ultrasonic sensor (milliseconds).",
+   "fieldname": "sensor_interval_ms",
+   "fieldtype": "Int",
+   "label": "Sensor Interval (ms)",
+   "reqd": 1
+  },
+  {
+   "default": "5000",
+   "description": "How often the ESP32 sends readings to Frappe (milliseconds).",
+   "fieldname": "send_interval_ms",
+   "fieldtype": "Int",
+   "label": "Send Interval (ms)",
+   "reqd": 1
+  },
+  {
+   "default": "45000",
+   "description": "Ultrasonic pulse echo timeout in microseconds.",
+   "fieldname": "timeout_us",
+   "fieldtype": "Int",
+   "label": "Echo Timeout (us)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_sensor",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "23",
+   "description": "Minimum valid distance reading in centimeters.",
+   "fieldname": "min_distance_cm",
+   "fieldtype": "Float",
+   "label": "Min Distance (cm)",
+   "reqd": 1
+  },
+  {
+   "default": "500",
+   "description": "Maximum valid distance reading in centimeters.",
+   "fieldname": "max_distance_cm",
+   "fieldtype": "Float",
+   "label": "Max Distance (cm)",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "Filter outliers using the median of the last 3 valid readings.",
+   "fieldname": "median_of_three",
+   "fieldtype": "Check",
+   "label": "Enable Median-of-3 Filter"
+  },
+  {
+   "fieldname": "output_relay_section",
+   "fieldtype": "Section Break",
+   "label": "Output & Relay Settings"
+  },
+  {
+   "default": "1",
+   "description": "Enable if LOW turns the motor relay ON.",
+   "fieldname": "motor_active_low",
+   "fieldtype": "Check",
+   "label": "Motor Relay Active Low"
+  },
+  {
+   "default": "1",
+   "description": "Enable if LOW turns the valve relay ON.",
+   "fieldname": "valve_active_low",
+   "fieldtype": "Check",
+   "label": "Valve Relay Active Low"
+  },
+  {
+   "fieldname": "column_break_relay",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "ahmed",
+   "description": "Shared secret sent in the X-Relay-Key header.",
+   "fieldname": "relay_key",
+   "fieldtype": "Data",
+   "label": "Relay Auth Key"
+  },
+  {
+   "fieldname": "sync_metadata_section",
+   "fieldtype": "Section Break",
+   "label": "Sync Metadata"
+  },
+  {
+   "default": "1",
+   "description": "Auto-incremented on every save so ESP32 devices detect config changes.",
+   "fieldname": "config_version",
+   "fieldtype": "Int",
+   "label": "Config Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_sync",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Timestamp of the most recent config fetch from an ESP32 device.",
+   "fieldname": "last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Last Synced At",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-23 15:09:00.000000",
+ "modified_by": "Administrator",
+ "module": "sensors",
+ "name": "ESP Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -4,6 +4,7 @@
 #include "Connectivity.h"
 #include "Config.h"
 #include "Outputs.h"
+#include "RuntimeConfig.h"
 
 namespace Connectivity {
 using namespace Config;
@@ -47,15 +48,16 @@ static void setupOTA() {
 }
 
 void begin() {
-  if (!WIFI_PASSWORD[0] || strcmp(WIFI_PASSWORD, "YOUR_WIFI_PASSWORD") == 0) {
+  const auto& settings = RuntimeConfig::get();
+  if (!settings.wifiPassword[0] || strcmp(settings.wifiPassword, "YOUR_WIFI_PASSWORD") == 0) {
     Serial.println("[WIFI] Offline. Set WIFI_PASSWORD in Config.h");
     return;
   }
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
-  WiFi.setAutoReconnect(true);
-  if (!WiFi.config(IPAddress(LOCAL_IP), IPAddress(GATEWAY), IPAddress(SUBNET),
-                   IPAddress(DNS1), IPAddress(DNS2))) {
+  WiFi.setAutoReconnect(false);
+  if (!WiFi.config(IPAddress(LOCAL_IP), IPAddress(settings.gateway), IPAddress(settings.subnet),
+                   IPAddress(settings.dns1), IPAddress(settings.dns2))) {
     Serial.println("[WIFI] Static IP configuration failed");
     return;
   }
@@ -68,7 +70,7 @@ void begin() {
   });
   Serial.println("[WIFI] Connecting...");
   lastTry = millis();
-  WiFi.begin(SSID, WIFI_PASSWORD);
+  WiFi.begin(settings.wifiSsid, settings.wifiPassword);
 }
 
 void loop() {
@@ -77,9 +79,10 @@ void loop() {
     if (online) {
       if (ready) ArduinoOTA.end();
       ready = online = false;
+      lastTry = millis();
       Serial.println("[WIFI] Disconnected");
     }
-    if (uint32_t(millis() - lastTry) >= WIFI_RETRY_MS) {
+    if (uint32_t(millis() - lastTry) >= RuntimeConfig::get().wifiRetryMs) {
       lastTry = millis();
       Serial.println("[WIFI] Reconnecting...");
       WiFi.reconnect();

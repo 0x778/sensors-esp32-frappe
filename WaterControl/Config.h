@@ -10,9 +10,11 @@ constexpr char OTA_HOSTNAME[] = "esp32-ota";
 constexpr char OTA_PASSWORD[] = "CHANGE_OTA_PASSWORD";
 
 // ================= FRAPPE SERVER =================
-constexpr char FRAPPE_SITE[] = "http://192.168.88.94:8001";
+constexpr char SERVER_IP[] = "192.168.88.48";
+constexpr uint16_t SERVER_PORT = 8000;
 constexpr char FRAPPE_PATH[] = "/api/method/sensors.api.receive_ultrasound";
 constexpr char RELAY_PATH[] = "/api/method/relay";
+constexpr char CONFIG_PATH[] = "/api/method/config";
 constexpr char RELAY_KEY[] = "ahmed";
 
 // ================= AUTHENTICATION =================

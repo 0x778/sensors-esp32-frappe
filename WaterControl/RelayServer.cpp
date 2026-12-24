@@ -6,28 +6,26 @@
 #include "Config.h"
 #include "Outputs.h"
 #include "RelayServer.h"
+#include "RuntimeConfig.h"
 
 namespace RelayServer {
 
 static WebServer server(80);
 
 static bool running = false;
+static bool restarting = false;
+static uint32_t restartRequestedAt = 0;
 
-// ================= RECEIVE COMMAND =================
+static bool authorize() {
+    if (Config::RELAY_KEY[0] && server.header("X-Relay-Key") == Config::RELAY_KEY) {
+        return true;
+    }
+    server.send(403, "text/plain", "Bad key");
+    return false;
+}
 
 static void receive() {
-
-    // Authentication
-
-    if (!Config::RELAY_KEY[0] ||
-        server.header("X-Relay-Key") != Config::RELAY_KEY) {
-
-        return server.send(
-            403,
-            "text/plain",
-            "Bad key"
-        );
-    }
+    if (!authorize()) return;
 
     // Read JSON body
 
@@ -81,26 +79,75 @@ static void receive() {
     server.send(204, "text/plain", "");
 }
 
+static void receiveConfig() {
+    if (!authorize()) return;
+
+    String contentType = server.header("Content-Type");
+    const int parameter = contentType.indexOf(';');
+    if (parameter >= 0) contentType.remove(parameter);
+    contentType.trim();
+    if (!contentType.equalsIgnoreCase("application/json")) {
+        server.send(415, "text/plain", "Expected application/json");
+        return;
+    }
+
+    const String body = server.arg("plain");
+    if (body.length() > 4096) {
+        server.send(413, "text/plain", "Configuration body is too large");
+        return;
+    }
+    JsonDocument doc;
+    if (deserializeJson(doc, body)) {
+        server.send(400, "text/plain", "Invalid JSON");
+        return;
+    }
+
+    const auto result = RuntimeConfig::save(doc.as<JsonObjectConst>());
+    if (result == RuntimeConfig::Result::Invalid) {
+        server.send(400, "text/plain", "Invalid configuration fields");
+        return;
+    }
+    if (result == RuntimeConfig::Result::StorageError) {
+        server.send(500, "text/plain", "Could not save configuration");
+        return;
+    }
+
+    server.send(204, "text/plain", "");
+    if (result == RuntimeConfig::Result::Saved) {
+        restartRequestedAt = millis();
+        restarting = true;
+    }
+}
+
 // ================= SERVER SETUP =================
 
 void begin() {
 
     const char* headers[] = {
-        "X-Relay-Key"
+        "X-Relay-Key",
+        "Content-Type"
     };
 
-    server.collectHeaders(headers, 1);
+    server.collectHeaders(headers, 2);
 
     server.on(
         Config::RELAY_PATH,
         HTTP_POST,
         receive
     );
+    server.on(Config::CONFIG_PATH, HTTP_POST, receiveConfig);
 }
 
 // ================= SERVER LOOP =================
 
 void loop() {
+    if (restarting) {
+        if (uint32_t(millis() - restartRequestedAt) >= 250) {
+            Outputs::stopAll();
+            ESP.restart();
+        }
+        return;
+    }
 
     if (!WiFi.isConnected()) {
 

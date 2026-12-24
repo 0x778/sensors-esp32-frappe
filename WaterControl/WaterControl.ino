@@ -8,6 +8,7 @@
 #include "Sensor.h"
 #include "ITransport.h"
 #include "RelayServer.h"
+#include "RuntimeConfig.h"
 static float distanceCM = -1.0f;
 static uint32_t lastRead = 0;
 
@@ -60,6 +61,7 @@ void setup() {
   delay(1000);
 Serial.println("===== NEW FIRMWARE VERSION 2 =====");
 Serial.printf("Transport Mode: %d\n", TRANSPORT_MODE);
+  RuntimeConfig::begin();
   Connectivity::begin();
   Transport::begin();
   RelayServer::begin();

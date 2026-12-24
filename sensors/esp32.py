@@ -44,9 +44,15 @@ def ping(ip: str) -> bool:
 
 
 def _request(
-	ip: str, method: str, path: str, payload: dict | None = None, *, extra_headers: dict[str, str] | None = None
+	ip: str,
+	method: str,
+	path: str,
+	payload: dict | None = None,
+	*,
+	port: int = 80,
+	extra_headers: dict[str, str] | None = None,
 ) -> bytes:
-	connection = HTTPConnection(validate_ip(ip), timeout=0.8)
+	connection = HTTPConnection(validate_ip(ip), port=port, timeout=2.0)
 	headers = {"Connection": "close", "Accept": "application/json"}
 	if extra_headers:
 		headers.update(extra_headers)
@@ -100,6 +106,20 @@ def send_controls(ip: str, enable_buzzer: int) -> dict:
 
 
 def send_relay(ip: str, *, on: bool, relay_number: int) -> None:
+	from sensors.sensors.doctype.esp_settings.esp_settings import get_esp_settings
+
 	command = {"relay": relay_number, "on": int(on)}
 	print(command)
-	_request(ip, "POST", "/api/method/relay", command, extra_headers={"X-Relay-Key": "ahmed"})
+	relay_key = get_esp_settings().relay_key or "ahmed"
+	_request(ip, "POST", "/api/method/relay", command, extra_headers={"X-Relay-Key": relay_key})
+
+
+def send_config(ip: str, config: dict, *, port: int = 80, relay_key: str = "ahmed") -> None:
+	_request(
+		ip,
+		"POST",
+		"/api/method/config",
+		config,
+		port=int(port) or 80,
+		extra_headers={"X-Relay-Key": relay_key},
+	)

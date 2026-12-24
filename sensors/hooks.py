@@ -11,15 +11,14 @@ app_license = "mit"
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "sensors",
-# 		"logo": "/assets/sensors/logo.png",
-# 		"title": "sensors",
-# 		"route": "/sensors",
-# 		"has_permission": "sensors.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "sensors",
+		"logo": "/assets/sensors/sensors.svg",
+		"title": "Sensors",
+		"route": "/desk/lcps",
+	}
+]
 
 # Includes in <head>
 # ------------------
@@ -155,23 +154,14 @@ app_license = "mit"
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"sensors.tasks.all"
-# 	],
-# 	"daily": [
-# 		"sensors.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"sensors.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"sensors.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"sensors.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"all": [
+		"sensors.tasks.check_offline_devices",
+	],
+	"daily": [
+		"sensors.tasks.cleanup_old_readings",
+	],
+}
 
 # Testing
 # -------
@@ -261,4 +251,3 @@ app_license = "mit"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-

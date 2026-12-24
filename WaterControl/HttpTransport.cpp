@@ -5,8 +5,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include "ITransport.h"
-#include <ArduinoJson.h>
-#include "Outputs.h"
+#include "RuntimeConfig.h"
 
 namespace Transport {
 class HttpTransport final : public ITransport {
@@ -16,34 +15,26 @@ public:
   bool send(const Telemetry& data) override {
     char json[160];
     if (!data.toFrappeJson(json, sizeof(json))) return false;
-    String url = String(Config::FRAPPE_SITE)
-                 + Config::FRAPPE_PATH;
+    const auto& settings = RuntimeConfig::get();
+    const String host = IPAddress(settings.serverIp).toString();
     WiFiClient plain;
     WiFiClientSecure secure;
     WiFiClient& client = Config::TLS ? static_cast<WiFiClient&>(secure) : plain;
     if (Config::TLS) secure.setCACert(Config::ROOT_CA);
     HTTPClient http;
-    Serial.println("[HTTP] URL:");
-    Serial.println(url);
-
+    Serial.printf("[HTTP] URL: %s://%s:%u%s\n", Config::TLS ? "https" : "http",
+                  host.c_str(), settings.serverPort, Config::FRAPPE_PATH);
     Serial.println("[HTTP] JSON:");
     Serial.println(json);
     http.setConnectTimeout(3000);
     http.setTimeout(3000);
-    if (!http.begin(client, url)) return false;
+    if (!http.begin(client, host, settings.serverPort, Config::FRAPPE_PATH, Config::TLS)) return false;
     http.addHeader("Content-Type", "application/json");
-    if (Config::API_KEY[0] && Config::API_SECRET[0]) {
-
-      if ( Config::TLS || !url.startsWith("http://")) {
-        Serial.println("[HTTP] Credentials require HTTPS");
-        http.end();
-        return false;
-      }
-
+    if (settings.apiKey[0] && settings.apiSecret[0]) {
       String authorization = String("token ")
-                             + Config::API_KEY
+                             + settings.apiKey
                              + ":"
-                             + Config::API_SECRET;
+                             + settings.apiSecret;
 
       http.addHeader("Authorization", authorization);
     }

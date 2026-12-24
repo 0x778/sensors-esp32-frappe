@@ -13,6 +13,7 @@ void submit(const Telemetry&) {}
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/queue.h>
+#include "RuntimeConfig.h"
 
 namespace Transport {
 // تنفَّذ عمليات الشبكة في مهمة منفصلة حتى لا ينتظر أمر STOP ردّ السيرفر.
@@ -45,27 +46,14 @@ void begin() {
     return;
   }
 #if TRANSPORT_MODE == TRANSPORT_HTTP
-
-  String url = String(Config::FRAPPE_SITE)
-             + Config::FRAPPE_PATH;
-
-  if (!url.startsWith(Config::TLS ? "https://" : "http://")) {
-    Serial.println("[TX] Invalid URL or TLS configuration");
-    return;
-  }
-
-  bool hasKey = Config::API_KEY[0] != '\0';
-  bool hasSecret = Config::API_SECRET[0] != '\0';
+  const auto& settings = RuntimeConfig::get();
+  bool hasKey = settings.apiKey[0] != '\0';
+  bool hasSecret = settings.apiSecret[0] != '\0';
 
   if (hasKey != hasSecret) {
     Serial.println("[TX] Incomplete API credentials");
     return;
   }
-
-  // if (hasKey) {
-    // Serial.println("[TX] Authentication requires HTTPS");
-    // return;
-  // }
 
   Serial.println("[TX] HTTP transport ready");
 #else

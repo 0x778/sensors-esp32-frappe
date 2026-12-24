@@ -8,8 +8,18 @@
  "field_order": [
   "section_break_b2w7",
   "device_id",
+  "tank",
   "read_at",
+  "column_break_reading",
   "distance",
+  "percentage",
+  "liters",
+  "status",
+  "device_state_section",
+  "valid",
+  "motor_on",
+  "valve_on",
+  "column_break_buzzer",
   "buzzar_status",
   "buzzer_frequence",
   "buzzer_duration_ms"
@@ -30,6 +40,14 @@
    "search_index": 1
   },
   {
+   "fieldname": "tank",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Tank",
+   "options": "Tank",
+   "read_only": 1
+  },
+  {
    "columns": 3,
    "fieldname": "read_at",
    "fieldtype": "Datetime",
@@ -38,11 +56,64 @@
    "read_only": 1
   },
   {
+   "fieldname": "column_break_reading",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "distance",
    "fieldtype": "Float",
    "in_list_view": 1,
    "label": "Distance (cm)",
    "reqd": 1
+  },
+  {
+   "fieldname": "percentage",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Level (%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "liters",
+   "fieldtype": "Float",
+   "label": "Liters",
+   "read_only": 1
+  },
+  {
+   "default": "No Data",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "No Data\nNormal\nLow\nCritical",
+   "read_only": 1
+  },
+  {
+   "fieldname": "device_state_section",
+   "fieldtype": "Section Break",
+   "label": "Device State"
+  },
+  {
+   "default": "1",
+   "fieldname": "valid",
+   "fieldtype": "Check",
+   "label": "Valid Reading"
+  },
+  {
+   "default": "0",
+   "fieldname": "motor_on",
+   "fieldtype": "Check",
+   "label": "Motor On"
+  },
+  {
+   "default": "0",
+   "fieldname": "valve_on",
+   "fieldtype": "Check",
+   "label": "Valve On"
+  },
+  {
+   "fieldname": "column_break_buzzer",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
@@ -67,7 +138,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-22 19:57:15.008186",
+ "modified": "2026-12-23 14:58:00.000000",
  "modified_by": "Administrator",
  "module": "sensors",
  "name": "LCP Reader",

@@ -5,9 +5,11 @@ import click
 import frappe
 from filelock import FileLock, Timeout
 from frappe.commands import pass_context
+from frappe.utils import cint
 
 from sensors import esp32
 from sensors.api import record_reading
+from sensors.sensors.doctype.sensors_setting.sensors_setting import get_settings
 
 POLL_SECONDS = 2
 
@@ -75,15 +77,21 @@ def poll_lcps(context, once):
 		with ThreadPoolExecutor(max_workers=8) as pool:
 			while True:
 				started = monotonic()
+				interval = POLL_SECONDS
 				with frappe.init_site(site):
 					if not frappe.conf.maintenance_mode:
 						frappe.connect()
-						synced, errors = _poll_once(pool, synced, errors)
+						settings = get_settings()
+						interval = max(1, cint(settings.default_reading_interval_seconds) or POLL_SECONDS)
+						if settings.enable_sensor_monitoring:
+							synced, errors = _poll_once(pool, synced, errors)
+						else:
+							click.echo("Sensor monitoring is disabled in Sensors Setting; skipping poll.")
 				if once:
 					if errors:
 						raise click.ClickException("One or more ESP32 requests failed.")
 					return
-				sleep(max(0, POLL_SECONDS - (monotonic() - started)))
+				sleep(max(0, interval - (monotonic() - started)))
 	finally:
 		lock.release()
 

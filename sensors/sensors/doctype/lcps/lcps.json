@@ -3,7 +3,7 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "field:device_id",
- "creation": "2026-12-15 18:25:56.109000",
+ "creation": "2026-12-23 13:31:42.358185",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -25,7 +25,9 @@
   "relay_4",
   "relay_5",
   "relay_6",
-  "relay_7"
+  "relay_7",
+  "section_break_relay_rules",
+  "relay_rules"
  ],
  "fields": [
   {
@@ -68,10 +70,10 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:!doc.__islocal",
    "fieldname": "section_break_yrvb",
    "fieldtype": "Section Break",
-   "label": "Relay",
-   "depends_on": "eval:!doc.__islocal"
+   "label": "Relay"
   },
   {
    "button_color": "Success",
@@ -95,9 +97,9 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:!doc.__islocal",
    "fieldname": "relay_controls",
-   "fieldtype": "HTML",
-   "depends_on": "eval:!doc.__islocal"
+   "fieldtype": "HTML"
   },
   {
    "default": "0",
@@ -170,12 +172,24 @@
    "label": "Relay 7",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "section_break_relay_rules",
+   "fieldtype": "Section Break",
+   "label": "Relay Automation Rules"
+  },
+  {
+   "fieldname": "relay_rules",
+   "fieldtype": "Table",
+   "label": "Relay Rules",
+   "options": "LCPS Relay Rule"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 19:56:37.560149",
+ "modified": "2026-12-26 14:11:54.761180",
  "modified_by": "Administrator",
  "module": "sensors",
  "name": "LCPS",

@@ -160,12 +160,14 @@
    "default": "0",
    "fieldname": "store_raw_payload",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Store Raw Payload"
   },
   {
    "default": "30",
    "fieldname": "raw_payload_retention_days",
    "fieldtype": "Int",
+   "hidden": 1,
    "label": "Raw Payload Retention Days"
   }
  ],
@@ -174,7 +176,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 14:03:17.406352",
+ "modified": "2026-12-26 13:46:31.104478",
  "modified_by": "Administrator",
  "module": "sensors",
  "name": "Sensors Setting",

@@ -14,15 +14,7 @@
   "distance",
   "percentage",
   "liters",
-  "status",
-  "device_state_section",
-  "valid",
-  "motor_on",
-  "valve_on",
-  "column_break_buzzer",
-  "buzzar_status",
-  "buzzer_frequence",
-  "buzzer_duration_ms"
+  "status"
  ],
  "fields": [
   {
@@ -87,58 +79,13 @@
    "label": "Status",
    "options": "No Data\nNormal\nLow\nCritical",
    "read_only": 1
-  },
-  {
-   "fieldname": "device_state_section",
-   "fieldtype": "Section Break",
-   "label": "Device State"
-  },
-  {
-   "default": "1",
-   "fieldname": "valid",
-   "fieldtype": "Check",
-   "label": "Valid Reading"
-  },
-  {
-   "default": "0",
-   "fieldname": "motor_on",
-   "fieldtype": "Check",
-   "label": "Motor On"
-  },
-  {
-   "default": "0",
-   "fieldname": "valve_on",
-   "fieldtype": "Check",
-   "label": "Valve On"
-  },
-  {
-   "fieldname": "column_break_buzzer",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "fieldname": "buzzar_status",
-   "fieldtype": "Check",
-   "in_list_view": 1,
-   "label": "Buzzer Status"
-  },
-  {
-   "fieldname": "buzzer_frequence",
-   "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Buzzer Frequency (Hz)"
-  },
-  {
-   "fieldname": "buzzer_duration_ms",
-   "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Buzzer Duration (ms)"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 14:58:00.000000",
+ "modified": "2026-12-26 13:52:47.382669",
  "modified_by": "Administrator",
  "module": "sensors",
  "name": "LCP Reader",

@@ -3,7 +3,7 @@ from html import escape
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, flt, now_datetime
 
 from sensors import esp32
 from sensors.sensors.doctype.esp_settings.esp_settings import get_esp_settings
@@ -54,7 +54,50 @@ def _insert_reading(name: str, distance: float) -> dict:
 	row = frappe.get_doc(payload).insert(ignore_permissions=True)
 	if tank_doc:
 		tank_doc.update_from_reading(distance, row.read_at)
+	percentage = level[0] if level is not None else None
+	_auto_control_relays(name, distance, percentage)
 	return row.as_dict()
+
+
+def _auto_control_relays(device_name: str, distance_cm: float, percentage: float | None = None) -> None:
+	device = frappe.get_doc("LCPS", device_name)
+	if not device.enable_relay:
+		return
+
+	for rule in device.get("relay_rules") or []:
+		if not rule.enabled:
+			continue
+
+		value = flt(distance_cm) if rule.metric == "Distance (cm)" else percentage
+		if value is None:
+			continue
+
+		open_at = flt(rule.open_threshold)
+		close_at = flt(rule.close_threshold)
+		if rule.open_condition == "<=":
+			desired = 1 if value <= open_at else (0 if value >= close_at else None)
+		else:
+			desired = 1 if value >= open_at else (0 if value <= close_at else None)
+
+		if desired is None:
+			continue
+
+		relay_number = cint(rule.relay_number)
+		if not 1 <= relay_number <= len(RELAY_FIELDS):
+			continue
+
+		state_field = RELAY_FIELDS[relay_number - 1]
+		if cint(device.get(state_field)) == desired:
+			continue
+
+		try:
+			esp32.send_relay(device.ip, on=bool(desired), relay_number=relay_number)
+			frappe.db.set_value("LCPS", device_name, state_field, desired)
+		except esp32.DeviceError:
+			frappe.log_error(
+				frappe.get_traceback(),
+				f"Auto {state_field} failed for {device_name}",
+			)
 
 
 def record_reading(name: str, ip: str, distance: float) -> dict:
